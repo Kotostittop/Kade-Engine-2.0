@@ -1,0 +1,26 @@
+=========================================
+   KADE ENGINE UPDATE - MODDING GUIDE
+=========================================
+
+No coding or recompiling required! Put all your custom files inside the "mods/" folder.
+
+1. FOLDER STRUCTURE:
+   - mods/characters/       -> Put your character .json files here (e.g. mychar.json)
+   - mods/images/characters/-> Put character .png and .xml sprites here
+   - mods/images/icons/     -> Put custom health icons here named "icon-mychar.png" (300x150: normal on left, losing on right)
+   - mods/songs/song-name/  -> Put "Inst.ogg" and "Voices.ogg" here (lowercase folder name, .ogg format only!)
+   - mods/scripts/          -> Put global .lua scripts here (runs on every song automatically)
+   - mods/data/song-name/   -> Put song-specific .lua scripts here
+NOT IN! mods/mymod/ (I haven’t implemented this yet)
+
+2. HOW TO ADD A CUSTOM CHARACTER:
+   Step 1: Copy "example_character.json" from this folder into "mods/characters/" and rename it (e.g. "bob.json").
+   Step 2: Put your character's .png and .xml files into "mods/images/characters/".
+   Step 3: Open your .json file and change "image" to your sprite name and "name" to your XML animation prefixes.
+   Step 4: Open the game, press [7] in the Main Menu -> select "Character Editor".
+   Step 5: Pick your character from the dropdown list, adjust offsets with Arrow Keys (+SHIFT for x10), and click "Save Offsets"!
+
+3. ENGINE FEATURES:
+   - Press [7] in Main Menu to open the Master Editor Menu (Chart Editor & Character Editor).
+   - FPS Cap unlocked up to 500 FPS in Options (hold SHIFT to change by 50).
+   - "Potato Mode" in Options boosts FPS on low-end PCs.

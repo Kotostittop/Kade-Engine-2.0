@@ -1,0 +1,13 @@
+{
+    "image": "characters/YourSpriteName",
+    "flip_x": false,
+    "antialiasing": true,
+    "scale": 1,
+    "animations": [
+        { "anim": "idle", "name": "XML_IDLE_NAME", "fps": 24, "loop": false, "offsets": [0, 0] },
+        { "anim": "singLEFT", "name": "XML_LEFT_NAME", "fps": 24, "loop": false, "offsets": [0, 0] },
+        { "anim": "singDOWN", "name": "XML_DOWN_NAME", "fps": 24, "loop": false, "offsets": [0, 0] },
+        { "anim": "singUP", "name": "XML_UP_NAME", "fps": 24, "loop": false, "offsets": [0, 0] },
+        { "anim": "singRIGHT", "name": "XML_RIGHT_NAME", "fps": 24, "loop": false, "offsets": [0, 0] }
+    ]
+}
