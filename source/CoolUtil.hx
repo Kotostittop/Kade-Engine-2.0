@@ -15,7 +15,15 @@ class CoolUtil
 
 	public static function coolTextFile(path:String):Array<String>
 	{
-		var daList:Array<String> = Assets.getText(path).trim().split('\n');
+		var rawText:String = "";
+		#if sys
+		if (sys.FileSystem.exists(path))
+			rawText = sys.io.File.getContent(path);
+		else
+		#end
+			rawText = Assets.getText(path);
+
+		var daList:Array<String> = rawText.trim().split('\n');
 
 		for (i in 0...daList.length)
 		{

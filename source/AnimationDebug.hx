@@ -10,20 +10,21 @@ import flixel.addons.display.FlxGridOverlay;
 import flixel.addons.ui.FlxUI;
 import flixel.addons.ui.FlxUICheckBox;
 import flixel.addons.ui.FlxUIDropDownMenu;
+import flixel.addons.ui.FlxUINumericStepper;
 import flixel.addons.ui.FlxUITabMenu;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.text.FlxText;
 import flixel.ui.FlxButton;
 import flixel.util.FlxColor;
+import haxe.Json;
 #if sys
 import sys.io.File;
-#end
-#if sys
 import sys.FileSystem;
 #end
 
 class AnimationDebug extends FlxState
 {
+        public static var fromMainMenu:Bool = false;
 	var bf:Boyfriend;
 	var dad:Character;
 	var char:Character;
@@ -46,6 +47,11 @@ class AnimationDebug extends FlxState
 	var check_flipX:FlxUICheckBox;
 	var check_isPlayer:FlxUICheckBox;
 	var check_ghost:FlxUICheckBox;
+
+	var stepperR:FlxUINumericStepper;
+	var stepperG:FlxUINumericStepper;
+	var stepperB:FlxUINumericStepper;
+	var barColorPreview:FlxSprite;
 
 	public function new(daAnim:String = 'spooky')
 	{
@@ -87,7 +93,7 @@ class AnimationDebug extends FlxState
 		add(textAnim);
 
 		helpText = new FlxText(10, FlxG.height - 65, 0,
-			"W/S: Change Anim | SPACE: Replay | ARROWS (+SHIFT): Offset\nI/J/K/L: Move Cam | Q/E: Zoom | ESC: Exit to PlayState", 14);
+			"W/S: Change Anim | SPACE: Replay | ARROWS (+SHIFT): Offset\nI/J/K/L: Move Cam | Q/E: Zoom | ESC: Exit", 14);
 		helpText.setBorderStyle(OUTLINE, FlxColor.BLACK, 1.5);
 		helpText.scrollFactor.set();
 		helpText.cameras = [camHUD];
@@ -102,6 +108,7 @@ class AnimationDebug extends FlxState
 		FlxG.camera.follow(camFollow);
 
 		buildUI();
+		syncColorUI();
 
 		super.create();
 	}
@@ -109,63 +116,97 @@ class AnimationDebug extends FlxState
 	function spawnCharacter(charName:String):Void
 	{
 		daAnim = charName;
+		curAnim = 0;
+		animList = [];
 
 		if (ghostChar != null)
 		{
 			remove(ghostChar);
 			ghostChar.destroy();
+			ghostChar = null;
 		}
 		if (char != null)
 		{
 			remove(char);
 			char.destroy();
+			char = null;
 		}
 
-		if (isDad)
+		try
 		{
-			ghostChar = new Character(0, 0, daAnim);
+			if (isDad)
+			{
+				ghostChar = new Character(0, 0, daAnim);
+				dad = new Character(0, 0, daAnim);
+				char = dad;
+			}
+			else
+			{
+				ghostChar = new Boyfriend(0, 0, daAnim);
+				bf = new Boyfriend(0, 0, daAnim);
+				char = bf;
+			}
+
 			ghostChar.screenCenter();
 			ghostChar.debugMode = true;
 			ghostChar.alpha = 0.35;
 			ghostChar.color = FlxColor.CYAN;
 			add(ghostChar);
 
-			dad = new Character(0, 0, daAnim);
-			dad.screenCenter();
-			dad.debugMode = true;
-			add(dad);
+			char.screenCenter();
+			char.debugMode = true;
+			add(char);
 
-			char = dad;
+			if (ghostChar.animOffsets.exists('idle'))
+				ghostChar.playAnim('idle');
+			else if (ghostChar.animOffsets.exists('danceRight'))
+				ghostChar.playAnim('danceRight');
+
+			if (check_flipX != null)
+			{
+				char.flipX = check_flipX.checked;
+				ghostChar.flipX = check_flipX.checked;
+			}
+			if (check_ghost != null)
+				ghostChar.visible = check_ghost.checked;
+
+			updateHealthIcon();
+			syncColorUI();
 		}
-		else
+		catch (e:Dynamic)
 		{
-			ghostChar = new Boyfriend(0, 0, daAnim);
-			ghostChar.screenCenter();
-			ghostChar.debugMode = true;
-			ghostChar.alpha = 0.35;
-			ghostChar.color = FlxColor.CYAN;
-			add(ghostChar);
-
-			bf = new Boyfriend(0, 0, daAnim);
-			bf.screenCenter();
-			bf.debugMode = true;
-			add(bf);
-
-			char = bf;
+			trace("Failed to load character: " + charName + " | Error: " + e);
+			if (charName != 'bf')
+			{
+				isDad = false;
+				spawnCharacter('bf');
+			}
 		}
+	}
 
-		if (ghostChar.animOffsets.exists('idle'))
-			ghostChar.playAnim('idle');
+	function syncColorUI():Void
+	{
+		if (char == null || stepperR == null)
+			return;
 
-		if (check_flipX != null)
-		{
-			char.flipX = check_flipX.checked;
-			ghostChar.flipX = check_flipX.checked;
-		}
-		if (check_ghost != null)
-			ghostChar.visible = check_ghost.checked;
+		stepperR.value = char.healthColor.red;
+		stepperG.value = char.healthColor.green;
+		stepperB.value = char.healthColor.blue;
+		updateBarColorPreview();
+	}
 
-		updateHealthIcon();
+	function updateBarColorPreview():Void
+	{
+		if (char == null || stepperR == null)
+			return;
+
+		var r:Int = Std.int(stepperR.value);
+		var g:Int = Std.int(stepperG.value);
+		var b:Int = Std.int(stepperB.value);
+		char.healthColor = FlxColor.fromRGB(r, g, b);
+
+		if (barColorPreview != null)
+			barColorPreview.color = char.healthColor;
 	}
 
 	function updateHealthIcon():Void
@@ -176,7 +217,7 @@ class AnimationDebug extends FlxState
 			healthIcon.destroy();
 		}
 		healthIcon = new HealthIcon(daAnim, !isDad);
-		healthIcon.setPosition(FlxG.width - 170, 360);
+		healthIcon.setPosition(FlxG.width - 170, 440);
 		healthIcon.cameras = [camHUD];
 		add(healthIcon);
 	}
@@ -188,8 +229,8 @@ class AnimationDebug extends FlxState
 		];
 
 		UI_box = new FlxUITabMenu(null, tabs, true);
-		UI_box.resize(280, 320);
-		UI_box.x = FlxG.width - 300;
+		UI_box.resize(290, 400);
+		UI_box.x = FlxG.width - 310;
 		UI_box.y = 20;
 		UI_box.cameras = [camHUD];
 		add(UI_box);
@@ -209,6 +250,25 @@ class AnimationDebug extends FlxState
 					var charName = file.substr(0, file.length - 5);
 					if (!characters.contains(charName))
 						characters.push(charName);
+				}
+			}
+		}
+		if (FileSystem.exists('mods'))
+		{
+			for (folder in FileSystem.readDirectory('mods'))
+			{
+				var subCharDir = 'mods/' + folder + '/characters';
+				if (FileSystem.isDirectory('mods/' + folder) && FileSystem.exists(subCharDir))
+				{
+					for (file in FileSystem.readDirectory(subCharDir))
+					{
+						if (file.endsWith('.json'))
+						{
+							var charName = file.substr(0, file.length - 5);
+							if (!characters.contains(charName))
+								characters.push(charName);
+						}
+					}
 				}
 			}
 		}
@@ -251,7 +311,15 @@ class AnimationDebug extends FlxState
 			ghostChar.visible = check_ghost.checked;
 		};
 
-		var toggleIconBtn:FlxButton = new FlxButton(10, 160, "Toggle Losing Icon", function()
+		var colorLabel = new FlxText(10, 152, 0, "Health Bar Color (R / G / B):", 10);
+		stepperR = new FlxUINumericStepper(10, 170, 5, char.healthColor.red, 0, 255, 0);
+		stepperG = new FlxUINumericStepper(80, 170, 5, char.healthColor.green, 0, 255, 0);
+		stepperB = new FlxUINumericStepper(150, 170, 5, char.healthColor.blue, 0, 255, 0);
+
+		barColorPreview = new FlxSprite(225, 168).makeGraphic(48, 22, FlxColor.WHITE);
+		barColorPreview.color = char.healthColor;
+
+		var toggleIconBtn:FlxButton = new FlxButton(10, 210, "Toggle Icon", function()
 		{
 			if (healthIcon != null && healthIcon.animation.curAnim != null)
 			{
@@ -259,14 +327,19 @@ class AnimationDebug extends FlxState
 			}
 		});
 
-		var reloadCharsBtn:FlxButton = new FlxButton(140, 160, "Reload Char", function()
+		var reloadCharsBtn:FlxButton = new FlxButton(140, 210, "Reload Char", function()
 		{
 			spawnCharacter(daAnim);
 			updateTexts();
 			genBoyOffsets(true);
 		});
 
-		var saveBtn:FlxButton = new FlxButton(10, 210, "Save Offsets", function()
+		var saveJsonBtn:FlxButton = new FlxButton(10, 255, "Save Char JSON", function()
+		{
+			saveCharacterJSON();
+		});
+
+		var saveBtn:FlxButton = new FlxButton(140, 255, "Save TXT", function()
 		{
 			saveOffsets();
 		});
@@ -274,12 +347,98 @@ class AnimationDebug extends FlxState
 		tab_group.add(check_isPlayer);
 		tab_group.add(check_flipX);
 		tab_group.add(check_ghost);
+		tab_group.add(colorLabel);
+		tab_group.add(stepperR);
+		tab_group.add(stepperG);
+		tab_group.add(stepperB);
+		tab_group.add(barColorPreview);
 		tab_group.add(toggleIconBtn);
 		tab_group.add(reloadCharsBtn);
+		tab_group.add(saveJsonBtn);
 		tab_group.add(saveBtn);
 		tab_group.add(charDropDown);
 
 		UI_box.addGroup(tab_group);
+	}
+
+	function saveCharacterJSON():Void
+	{
+		#if sys
+		if (!FileSystem.exists('mods'))
+			FileSystem.createDirectory('mods');
+		if (!FileSystem.exists('mods/characters'))
+			FileSystem.createDirectory('mods/characters');
+
+		var savePath:String = Paths.mods('characters/' + daAnim + '.json');
+		if (savePath == null)
+			savePath = 'mods/characters/' + daAnim + '.json';
+
+		var charObj:Dynamic = {
+			image: (char.imageFile != '' ? char.imageFile : 'characters/' + daAnim),
+			flip_x: char.flipX,
+			antialiasing: char.antialiasing,
+			scale: 1,
+			healthbar_colors: [Std.int(stepperR.value), Std.int(stepperG.value), Std.int(stepperB.value)],
+			animations: []
+		};
+
+		if (FileSystem.exists(savePath))
+		{
+			try
+			{
+				var existing:Dynamic = Json.parse(File.getContent(savePath));
+				if (existing.image != null)
+					charObj.image = existing.image;
+				if (existing.scale != null)
+					charObj.scale = existing.scale;
+				if (existing.antialiasing != null)
+					charObj.antialiasing = existing.antialiasing;
+				if (existing.animations != null)
+					charObj.animations = existing.animations;
+			}
+			catch (e:Dynamic) {}
+		}
+
+		var existingAnims:Array<Dynamic> = charObj.animations;
+		var updatedAnims:Array<Dynamic> = [];
+
+		for (anim in animList)
+		{
+			var off = char.animOffsets.get(anim);
+			var foundEntry:Dynamic = null;
+			for (ea in existingAnims)
+			{
+				if (ea.anim == anim)
+				{
+					foundEntry = ea;
+					break;
+				}
+			}
+
+			if (foundEntry != null)
+			{
+				foundEntry.offsets = [off[0], off[1]];
+				updatedAnims.push(foundEntry);
+			}
+			else
+			{
+				updatedAnims.push({
+					anim: anim,
+					name: anim,
+					fps: 24,
+					loop: false,
+					indices: [],
+					offsets: [off[0], off[1]]
+				});
+			}
+		}
+
+		charObj.animations = updatedAnims;
+
+		var formattedJson:String = Json.stringify(charObj, null, "\t");
+		File.saveContent(savePath, formattedJson);
+		textAnim.text = "SAVED JSON: " + savePath;
+		#end
 	}
 
 	function saveOffsets():Void
@@ -334,17 +493,28 @@ class AnimationDebug extends FlxState
 
 	override function update(elapsed:Float)
 	{
-		if (char.animation.curAnim != null && !textAnim.text.startsWith("SAVED:"))
+		updateBarColorPreview();
+
+		if (char.animation.curAnim != null && !textAnim.text.startsWith("SAVED"))
 			textAnim.text = daAnim + " | Anim: " + char.animation.curAnim.name;
 
-if (FlxG.keys.justPressed.ESCAPE)
-{
-	FlxG.mouse.visible = false;
-	if (PlayState.SONG != null)
-		FlxG.switchState(new PlayState());
-	else
-		FlxG.switchState(new MainMenuState());
-}
+ 		if (FlxG.keys.justPressed.ESCAPE)
+		{
+			FlxG.mouse.visible = false;
+			if (fromMainMenu)
+			{
+				fromMainMenu = false;
+				FlxG.switchState(new MainMenuState());
+			}
+			else if (PlayState.SONG != null)
+			{
+				FlxG.switchState(new PlayState());
+			}
+			else
+			{
+				FlxG.switchState(new MainMenuState());
+			}
+		} // BROOOOO
 
 		if (FlxG.keys.justPressed.E)
 			camGame.zoom += 0.15;

@@ -1,5 +1,6 @@
 package;
 
+using StringTools;
 import llua.Lua;
 import Controls.Control;
 import flixel.FlxG;
@@ -107,65 +108,32 @@ class PauseSubState extends MusicBeatSubstate
 		{
 			changeSelection(-1);
    
-		}else if (downP)
+		}
+                else if (downP)
 		{
 			changeSelection(1);
 		}
 		
 		#if desktop
-			else if (leftP)
+		var songPath = 'assets/data/' + PlayState.SONG.song.toLowerCase() + '/';
+		#if sys
+		var modDataDir = Paths.mods('data/' + PlayState.SONG.song.toLowerCase());
+		if (modDataDir != null && sys.FileSystem.exists(modDataDir))
+			songPath = modDataDir + '/';
+		#end
+		if (sys.FileSystem.exists(songPath))
+		{
+			try
 			{
-				oldOffset = PlayState.songOffset;
-				PlayState.songOffset -= 1;
-				sys.FileSystem.rename(songPath + oldOffset + '.offset', songPath + PlayState.songOffset + '.offset');
-				perSongOffset.text = "Additive Offset (Left, Right): " + PlayState.songOffset + " - Description - " + 'Adds value to global offset, per song.';
-
-				// Prevent loop from happening every single time the offset changes
-				if(!offsetChanged)
+				for (file in sys.FileSystem.readDirectory(songPath))
 				{
-					grpMenuShit.clear();
-
-					menuItems = ['Restart Song', 'Exit to menu'];
-
-					for (i in 0...menuItems.length)
-					{
-						var songText:Alphabet = new Alphabet(0, (70 * i) + 30, menuItems[i], true, false);
-						songText.isMenuItem = true;
-						songText.targetY = i;
-						grpMenuShit.add(songText);
-					}
-
-					changeSelection();
-
-					cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
-					offsetChanged = true;
+					if (file.endsWith('.offset'))
+						sys.FileSystem.deleteFile(songPath + file);
 				}
-			}else if (rightP)
-			{
-				oldOffset = PlayState.songOffset;
-				PlayState.songOffset += 1;
-				sys.FileSystem.rename(songPath + oldOffset + '.offset', songPath + PlayState.songOffset + '.offset');
-				perSongOffset.text = "Additive Offset (Left, Right): " + PlayState.songOffset + " - Description - " + 'Adds value to global offset, per song.';
-				if(!offsetChanged)
-				{
-					grpMenuShit.clear();
-
-					menuItems = ['Restart Song', 'Exit to menu'];
-
-					for (i in 0...menuItems.length)
-					{
-						var songText:Alphabet = new Alphabet(0, (70 * i) + 30, menuItems[i], true, false);
-						songText.isMenuItem = true;
-						songText.targetY = i;
-						grpMenuShit.add(songText);
-					}
-
-					changeSelection();
-
-					cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
-					offsetChanged = true;
-				}
+				sys.io.File.saveContent(songPath + PlayState.songOffset + '.offset', '');
 			}
+			catch (e:Dynamic) {}
+		}
 		#end
 
 		if (accepted)
@@ -178,6 +146,9 @@ class PauseSubState extends MusicBeatSubstate
 					close();
 				case "Restart Song":
 					FlxG.resetState();
+                                case "Options":
+					OptionsMenu.isFromPause = true;
+					FlxG.switchState(new OptionsMenu());
 				case "Exit to menu":
 					PlayState.loadRep = false;
 					if (PlayState.lua != null)

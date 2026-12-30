@@ -72,6 +72,12 @@ class MusicBeatState extends FlxUIState
 
 		if ((cast (Lib.current.getChildAt(0), Main)).getFPSCap != FlxG.save.data.fpsCap)
 			(cast (Lib.current.getChildAt(0), Main)).setFPSCap(FlxG.save.data.fpsCap);
+                
+                if (FlxG.keys.justPressed.F11)
+		{
+			FlxG.fullscreen = !FlxG.fullscreen;
+			FlxG.save.data.fullscreen = FlxG.fullscreen;
+		}
 
 		super.update(elapsed);
 	}

@@ -51,7 +51,8 @@ class KadeFPS extends TextField
 
 		if (currentCount != cacheCount)
 		{
-			var mem:Float = Math.round(System.totalMemory / 1024 / 1024 * 10) / 10;
+                        var rawMem:UInt = cast System.totalMemory;
+			var mem:Float = Math.round((rawMem / 1024 / 1024) * 10) / 10;
 			if (mem > peakMemory)
 				peakMemory = mem;
 

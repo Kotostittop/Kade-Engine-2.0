@@ -25,13 +25,28 @@ class Paths
 	{
 		currentLevel = name.toLowerCase();
 	}
-
+        
+        // logic folder "mods"
 	public static function mods(key:String = ''):String
 	{
 		#if sys
 		var modPath = 'mods/' + key;
 		if (FileSystem.exists(modPath))
 			return modPath;
+
+		if (FileSystem.exists('mods'))
+		{
+			var ignoredFolders:Array<String> = ['characters', 'data', 'images', 'songs', 'sounds', 'music', 'fonts', 'scripts', 'weeks'];
+			for (folder in FileSystem.readDirectory('mods'))
+			{
+				if (!ignoredFolders.contains(folder.toLowerCase()) && FileSystem.isDirectory('mods/' + folder))
+				{
+					var subModPath = 'mods/' + folder + '/' + key;
+					if (FileSystem.exists(subModPath))
+						return subModPath;
+				}
+			}
+		}
 		#end
 		return null;
 	}
@@ -212,7 +227,7 @@ class Paths
 		return 'assets/fonts/$key';
 	}
 
-	inline static public function getSparrowAtlas(key:String, ?library:String)
+	static public function getSparrowAtlas(key:String, ?library:String)
 	{
 		#if sys
 		var modXml = mods('images/$key.xml');
@@ -222,10 +237,23 @@ class Paths
 		if (modXml != null)
 			return FlxAtlasFrames.fromSparrow(image(key, library), File.getContent(modXml));
 		#end
+
+		if (library == null)
+		{
+			var libs:Array<String> = ['shared', 'week2', 'week3', 'week4', 'week5', 'week6'];
+			for (lib in libs)
+			{
+				if (openfl.utils.Assets.exists(getPath('images/$key.png', IMAGE, lib)))
+				{
+					return FlxAtlasFrames.fromSparrow(image(key, lib), file('images/$key.xml', lib));
+				}
+			}
+		}
+
 		return FlxAtlasFrames.fromSparrow(image(key, library), file('images/$key.xml', library));
 	}
 
-	inline static public function getPackerAtlas(key:String, ?library:String)
+	static public function getPackerAtlas(key:String, ?library:String)
 	{
 		#if sys
 		var modTxt = mods('images/$key.txt');
@@ -235,6 +263,19 @@ class Paths
 		if (modTxt != null)
 			return FlxAtlasFrames.fromSpriteSheetPacker(image(key, library), File.getContent(modTxt));
 		#end
+
+		if (library == null)
+		{
+			var libs:Array<String> = ['shared', 'week2', 'week3', 'week4', 'week5', 'week6'];
+			for (lib in libs)
+			{
+				if (openfl.utils.Assets.exists(getPath('images/$key.png', IMAGE, lib)))
+				{
+					return FlxAtlasFrames.fromSpriteSheetPacker(image(key, lib), file('images/$key.txt', lib));
+				}
+			}
+		}
+
 		return FlxAtlasFrames.fromSpriteSheetPacker(image(key, library), file('images/$key.txt', library));
 	}
 }

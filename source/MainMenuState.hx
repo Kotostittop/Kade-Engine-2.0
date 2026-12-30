@@ -38,7 +38,7 @@ class MainMenuState extends MusicBeatState
 
 	public static var nightly:String = "";
 
-	public static var kadeEngineVer:String = "2.0" + nightly;
+	public static var kadeEngineVer:String = "2.0.1" + nightly;
 	public static var gameVer:String = "0.2.8";
 
 	var magenta:FlxSprite;
@@ -112,6 +112,7 @@ class MainMenuState extends MusicBeatState
 		versionShit.scrollFactor.set();
 		versionShit.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		add(versionShit);
+                add(new SnowEffect());
 
 		if (FlxG.save.data.dfjk)
 			controls.setKeyboardScheme(KeyboardScheme.Solo, true);
@@ -235,16 +236,23 @@ class MainMenuState extends MusicBeatState
 				if (curEditorSelected == 0)
 				{
 					PlayState.SONG = Song.loadFromJson('tutorial-hard', 'tutorial');
-                                        FlxG.switchState(new ChartingState());
+					PlayState.isStoryMode = false;
+					PlayState.storyDifficulty = 2;
+					PlayState.storyWeek = 0;
+					Conductor.changeBPM(PlayState.SONG.bpm);
+					Conductor.mapBPMChanges(PlayState.SONG);
+					FlxG.switchState(new ChartingState());
 				}
-				else if (curEditorSelected == 1)
-				{
-					FlxG.switchState(new AnimationDebug('bf'));
-				}
+ 			else if (curEditorSelected == 1)
+ 			{
+ 				AnimationDebug.fromMainMenu = true;
+ 				FlxG.switchState(new AnimationDebug('bf'));
 			}
-			super.update(elapsed);
-			return;
-		}
+                }
+		super.update(elapsed);
+		return;
+
+	}
 
 		// Open Editor Menu on key 7
 		if (FlxG.keys.justPressed.SEVEN && !selectedSomethin)

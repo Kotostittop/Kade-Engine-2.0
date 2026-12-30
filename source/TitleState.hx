@@ -90,6 +90,8 @@ class TitleState extends MusicBeatState
 		#end
 
 		FlxG.save.bind('funkin', 'ninjamuffin99');
+                if (FlxG.save.data.fullscreen == true)
+			FlxG.fullscreen = true;
 
 		KadeEngineData.initSave();
 
@@ -190,6 +192,7 @@ class TitleState extends MusicBeatState
 		titleText.updateHitbox();
 		// titleText.screenCenter(X);
 		add(titleText);
+                add(new SnowEffect());
 
 		var logo:FlxSprite = new FlxSprite().loadGraphic(Paths.image('logo'));
 		logo.screenCenter();
@@ -306,18 +309,15 @@ class TitleState extends MusicBeatState
 
 			new FlxTimer().start(2, function(tmr:FlxTimer)
 			{
-                                FlxG.switchState(new MainMenuState());
+				var url:String = "https://githubusercontent.com" + "/Kotostittop/Kade-Engine-2.0/main/version.downloadMe";
+				var http = new haxe.Http(url);
 
-				// Get current version of Kade Engine
-                                /*
-				var http = new haxe.Http("https://raw.githubusercontent.com/KadeDev/Kade-Engine/master/version.downloadMe");
-
-				http.onData = function (data:String) {
-				  
-				  	if (!MainMenuState.kadeEngineVer.contains(data.trim()) && !OutdatedSubState.leftState && MainMenuState.nightly == "")
+				http.onData = function (data:String)
+				{
+					var latestVer:String = data.trim();
+					if (latestVer.length > 0 && latestVer.length < 15 && !latestVer.contains("<") && !MainMenuState.kadeEngineVer.contains(latestVer) && !OutdatedSubState.leftState && MainMenuState.nightly == "")
 					{
-						trace('outdated lmao! ' + data.trim() + ' != ' + MainMenuState.kadeEngineVer);
-						OutdatedSubState.needVer = data;
+						OutdatedSubState.needVer = latestVer;
 						FlxG.switchState(new OutdatedSubState());
 					}
 					else
@@ -325,14 +325,22 @@ class TitleState extends MusicBeatState
 						FlxG.switchState(new MainMenuState());
 					}
 				}
-				
-				http.onError = function (error) {
-				  trace('error: $error');
-				  FlxG.switchState(new MainMenuState()); // fail but we go anyway
+
+				http.onError = function (error)
+				{
+					trace('Update check failed: $error');
+					FlxG.switchState(new MainMenuState());
 				}
-				
-				http.request();
-                                */
+
+				try
+				{
+					http.request();
+				}
+				catch (e:Dynamic)
+				{
+					trace('Http request exception: $e');
+					FlxG.switchState(new MainMenuState());
+				}
 
 			});
 			// FlxG.sound.play(Paths.music('titleShoot'), 0.7);

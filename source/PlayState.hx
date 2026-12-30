@@ -416,10 +416,10 @@ class PlayState extends MusicBeatState
 		repReleases = 0;
 
 		#if sys
-		executeModchart = true;
-		#end
-		#if !cpp
-		executeModchart = true; // FORCE disable for non cpp targets
+		var modchartPath:String = Paths.lua(PlayState.SONG.song.toLowerCase() + "/modchart");
+		executeModchart = sys.FileSystem.exists(modchartPath) || openfl.utils.Assets.exists(modchartPath);
+		#else
+		executeModchart = false;
 		#end
 
 		trace('Mod chart: ' + executeModchart + " - " + Paths.lua(PlayState.SONG.song.toLowerCase() + "/modchart"));
@@ -625,29 +625,35 @@ class PlayState extends MusicBeatState
 			}
 			case 'cocoa' | 'eggnog':
 			{
-						curStage = 'mall';
+				curStage = 'mall';
+				defaultCamZoom = 0.80;
 
-					defaultCamZoom = 0.80;
+				var pLvl:Int = (FlxG.save.data.potatoLevel != null) ? FlxG.save.data.potatoLevel : (FlxG.save.data.potatoMode == true ? 2 : 0);
 
+				if (pLvl < 2)
+				{
 					var bg:FlxSprite = new FlxSprite(-1000, -500).loadGraphic(Paths.image('christmas/bgWalls'));
-					bg.antialiasing = true;
+					bg.antialiasing = (pLvl == 0);
 					bg.scrollFactor.set(0.2, 0.2);
 					bg.active = false;
 					bg.setGraphicSize(Std.int(bg.width * 0.8));
 					bg.updateHitbox();
 					add(bg);
 
-					upperBoppers = new FlxSprite(-240, -90);
-					upperBoppers.frames = Paths.getSparrowAtlas('christmas/upperBop');
-					upperBoppers.animation.addByPrefix('bop', "Upper Crowd Bob", 24, false);
-					upperBoppers.antialiasing = true;
-					upperBoppers.scrollFactor.set(0.33, 0.33);
-					upperBoppers.setGraphicSize(Std.int(upperBoppers.width * 0.85));
-					upperBoppers.updateHitbox();
-					add(upperBoppers);
+					if (FlxG.save.data.fpsPlus != true)
+					{
+						upperBoppers = new FlxSprite(-240, -90);
+						upperBoppers.frames = Paths.getSparrowAtlas('christmas/upperBop');
+						upperBoppers.animation.addByPrefix('bop', "Upper Crowd Bob", 24, false);
+						upperBoppers.antialiasing = (pLvl == 0);
+						upperBoppers.scrollFactor.set(0.33, 0.33);
+						upperBoppers.setGraphicSize(Std.int(upperBoppers.width * 0.85));
+						upperBoppers.updateHitbox();
+						add(upperBoppers);
+					}
 
 					var bgEscalator:FlxSprite = new FlxSprite(-1100, -600).loadGraphic(Paths.image('christmas/bgEscalator'));
-					bgEscalator.antialiasing = true;
+					bgEscalator.antialiasing = (pLvl == 0);
 					bgEscalator.scrollFactor.set(0.3, 0.3);
 					bgEscalator.active = false;
 					bgEscalator.setGraphicSize(Std.int(bgEscalator.width * 0.9));
@@ -655,29 +661,31 @@ class PlayState extends MusicBeatState
 					add(bgEscalator);
 
 					var tree:FlxSprite = new FlxSprite(370, -250).loadGraphic(Paths.image('christmas/christmasTree'));
-					tree.antialiasing = true;
+					tree.antialiasing = (pLvl == 0);
 					tree.scrollFactor.set(0.40, 0.40);
 					add(tree);
 
 					bottomBoppers = new FlxSprite(-300, 140);
 					bottomBoppers.frames = Paths.getSparrowAtlas('christmas/bottomBop');
 					bottomBoppers.animation.addByPrefix('bop', 'Bottom Level Boppers', 24, false);
-					bottomBoppers.antialiasing = true;
-						bottomBoppers.scrollFactor.set(0.9, 0.9);
-						bottomBoppers.setGraphicSize(Std.int(bottomBoppers.width * 1));
-					bottomBoppers.updateHitbox();
+					bottomBoppers.antialiasing = (pLvl == 0);
+					bottomBoppers.scrollFactor.set(0.9, 0.9);
 					add(bottomBoppers);
-
-					var fgSnow:FlxSprite = new FlxSprite(-600, 700).loadGraphic(Paths.image('christmas/fgSnow'));
-					fgSnow.active = false;
-					fgSnow.antialiasing = true;
-					add(fgSnow);
 
 					santa = new FlxSprite(-840, 150);
 					santa.frames = Paths.getSparrowAtlas('christmas/santa');
 					santa.animation.addByPrefix('idle', 'santa idle in fear', 24, false);
-					santa.antialiasing = true;
+					santa.antialiasing = (pLvl == 0);
 					add(santa);
+				}
+
+				if (pLvl < 3)
+				{
+					var fgSnow:FlxSprite = new FlxSprite(-600, 700).loadGraphic(Paths.image('christmas/fgSnow'));
+					fgSnow.active = false;
+					fgSnow.antialiasing = (pLvl == 0);
+					add(fgSnow);
+				}
 			}
 			case 'winter-horrorland':
 			{
@@ -1042,12 +1050,12 @@ class PlayState extends MusicBeatState
 		healthBar = new FlxBar(healthBarBG.x + 4, healthBarBG.y + 4, RIGHT_TO_LEFT, Std.int(healthBarBG.width - 8), Std.int(healthBarBG.height - 8), this,
 			'health', 0, 2);
 		healthBar.scrollFactor.set();
-		healthBar.createFilledBar(0xFFFF0000, 0xFF66FF33);
+		healthBar.createFilledBar(dad.healthColor, boyfriend.healthColor);
 		// healthBar
 		add(healthBar);
 
 		// Add Kade Engine watermark
-		kadeEngineWatermark = new FlxText(4,healthBarBG.y + 50,0,SONG.song + " " + (storyDifficulty == 2 ? "Hard" : storyDifficulty == 1 ? "Normal" : "Easy") + (Main.watermarks ? " - Kade Engine " + MainMenuState.kadeEngineVer : ""), 16);
+		kadeEngineWatermark = new FlxText(4,healthBarBG.y + 50,0,SONG.song + " " + (storyDifficulty == 2 ? "Hard" : storyDifficulty == 1 ? "Normal" : "Easy") + (Main.watermarks ? " - KE " + MainMenuState.kadeEngineVer : ""), 16);
 		kadeEngineWatermark.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, RIGHT, FlxTextBorderStyle.OUTLINE,FlxColor.BLACK);
 		kadeEngineWatermark.scrollFactor.set();
 		add(kadeEngineWatermark);
@@ -1159,19 +1167,46 @@ class PlayState extends MusicBeatState
 		if (!loadRep)
 			rep = new Replay("na");
                 
-if (FlxG.save.data.potatoMode)
-{
-	FlxG.camera.antialiasing = false;
-	camHUD.antialiasing = false;
-	for (member in members)
-	{
-		if (Std.is(member, flixel.FlxSprite))
+		var potatoLvl:Int = (FlxG.save.data.potatoLevel != null) ? FlxG.save.data.potatoLevel : (FlxG.save.data.potatoMode == true ? 2 : 0);
+
+		if (potatoLvl >= 1) // Minimal, Medium, Ultra: disable antialiasing everywhere
 		{
-			var spr:flixel.FlxSprite = cast member;
-			spr.antialiasing = false;
+			forEachAlive(function(basic:flixel.FlxBasic)
+			{
+				if (Std.isOfType(basic, FlxSprite))
+					cast(basic, FlxSprite).antialiasing = false;
+			});
+			if (boyfriend != null) boyfriend.antialiasing = false;
+			if (dad != null) dad.antialiasing = false;
+			if (gf != null) gf.antialiasing = false;
 		}
-	}
-}
+
+		if (potatoLvl >= 2) // Medium & Ultra: hide heavy background props
+		{
+			if (halloweenBG != null) halloweenBG.visible = false;
+			if (phillyCityLights != null) phillyCityLights.visible = false;
+			if (phillyTrain != null) phillyTrain.visible = false;
+			if (grpLimoDancers != null) grpLimoDancers.visible = false;
+			if (bgGirls != null) bgGirls.visible = false;
+		}
+
+		if (potatoLvl >= 3) // Ultra: hide EVERYTHING except HUD
+		{
+			camGame.visible = false;
+			if (boyfriend != null) boyfriend.visible = false;
+			if (dad != null) dad.visible = false;
+			if (gf != null) gf.visible = false;
+		}
+
+                if (FlxG.save.data.fpsPlus == true)
+		{
+			openfl.system.System.gc();
+			FlxG.camera.pixelPerfectRender = true;
+			camHUD.pixelPerfectRender = true;
+			if (gf != null)
+				gf.antialiasing = false;
+		}
+
 
 		super.create();
 	}
@@ -1723,21 +1758,32 @@ if (FlxG.save.data.potatoMode)
 		var playerCounter:Int = 0;
 
 		// Per song offset check
-		#if desktop
+			#if desktop
 			var songPath = 'assets/data/' + PlayState.SONG.song.toLowerCase() + '/';
-			for(file in sys.FileSystem.readDirectory(songPath))
+			#if sys
+			var modDataDir = Paths.mods('data/' + PlayState.SONG.song.toLowerCase());
+			if (modDataDir != null && sys.FileSystem.exists(modDataDir))
+				songPath = modDataDir + '/';
+			#end
+
+			if (sys.FileSystem.exists(songPath))
 			{
-				var path = haxe.io.Path.join([songPath, file]);
-				if(!sys.FileSystem.isDirectory(path))
+				for (file in sys.FileSystem.readDirectory(songPath))
 				{
-					if(path.endsWith('.offset'))
+					var path = haxe.io.Path.join([songPath, file]);
+					if (!sys.FileSystem.isDirectory(path))
 					{
-						trace('Found offset file: ' + path);
-						songOffset = Std.parseFloat(file.substring(0, file.indexOf('.off')));
-						break;
-					}else {
-						trace('Offset file not found. Creating one @: ' + songPath);
-						sys.io.File.saveContent(songPath + songOffset + '.offset', '');
+						if (path.endsWith('.offset'))
+						{
+							trace('Found offset file: ' + path);
+							songOffset = Std.parseFloat(file.substring(0, file.indexOf('.off')));
+							break;
+						}
+						else
+						{
+							trace('Offset file not found. Creating one @: ' + songPath);
+							sys.io.File.saveContent(songPath + songOffset + '.offset', '');
+						}
 					}
 				}
 			}
@@ -3150,151 +3196,90 @@ if (FlxG.save.data.potatoMode)
 
 		// FlxG.watch.addQuick('asdfa', upP);
 		if ((upP || rightP || downP || leftP) && !boyfriend.stunned && generatedMusic)
+		{
+			repPresses++;
+			boyfriend.holdTimer = 0;
+
+			var possibleNotes:Array<Note> = [];
+			var directionList:Array<Int> = [];
+			var dumbNotes:Array<Note> = [];
+
+			notes.forEachAlive(function(daNote:Note)
 			{
-				repPresses++;
-				boyfriend.holdTimer = 0;
-	
-				var possibleNotes:Array<Note> = [];
-	
-				var ignoreList:Array<Int> = [];
-	
-				notes.forEachAlive(function(daNote:Note)
+				if (daNote.canBeHit && daNote.mustPress && !daNote.tooLate && !daNote.wasGoodHit && !daNote.isSustainNote)
 				{
-					if (daNote.canBeHit && daNote.mustPress && !daNote.tooLate)
+					if (directionList.contains(daNote.noteData))
 					{
-						// the sorting probably doesn't need to be in here? who cares lol
+						for (coolNote in possibleNotes)
+						{
+							if (coolNote.noteData == daNote.noteData && Math.abs(daNote.strumTime - coolNote.strumTime) < 10)
+							{
+								dumbNotes.push(daNote);
+								break;
+							}
+							else if (coolNote.noteData == daNote.noteData && daNote.strumTime < coolNote.strumTime)
+							{
+								possibleNotes.remove(coolNote);
+								possibleNotes.push(daNote);
+								break;
+							}
+						}
+					}
+					else
+					{
 						possibleNotes.push(daNote);
-						possibleNotes.sort((a, b) -> Std.int(a.strumTime - b.strumTime));
-	
-						ignoreList.push(daNote.noteData);
+						directionList.push(daNote.noteData);
 					}
-				});
-	
-				
-				if (possibleNotes.length > 0)
+				}
+			});
+
+			for (note in dumbNotes)
+			{
+				note.kill();
+				notes.remove(note, true);
+				note.destroy();
+			}
+
+			possibleNotes.sort((a, b) -> Std.int(a.strumTime - b.strumTime));
+
+			var dontCheck:Bool = false;
+			for (i in 0...controlArray.length)
+			{
+				if (controlArray[i] && !directionList.contains(i))
+					dontCheck = true;
+			}
+
+			if (possibleNotes.length > 0 && !dontCheck)
+			{
+				for (coolNote in possibleNotes)
 				{
-					var daNote = possibleNotes[0];
-	
-					// Jump notes
-					if (possibleNotes.length >= 2)
+					if (controlArray[coolNote.noteData])
 					{
-						if (possibleNotes[0].strumTime == possibleNotes[1].strumTime)
-						{
-							for (coolNote in possibleNotes)
-							{
-
-								if (controlArray[coolNote.noteData])
-									goodNoteHit(coolNote);
-								else
-								{
-									var inIgnoreList:Bool = false;
-									for (shit in 0...ignoreList.length)
-									{
-										if (controlArray[ignoreList[shit]])
-											inIgnoreList = true;
-									}
-								}
-							}
-						}
-						else if (possibleNotes[0].noteData == possibleNotes[1].noteData)
-						{
-							if (loadRep)
-							{
-								var noteDiff:Float = Math.abs(daNote.strumTime - Conductor.songPosition);
-
-								daNote.rating = Ratings.CalculateRating(noteDiff);
-
-								if (NearlyEquals(daNote.strumTime,rep.replay.keyPresses[repPresses].time, 30))
-								{
-									goodNoteHit(daNote);
-									trace('force note hit');
-								}
-								else
-									noteCheck(controlArray, daNote);
-							}
-							else
-								noteCheck(controlArray, daNote);
-						}
-						else
-						{
-							for (coolNote in possibleNotes)
-							{
-								if (loadRep)
-									{
-										if (NearlyEquals(coolNote.strumTime,rep.replay.keyPresses[repPresses].time, 30))
-										{
-											var noteDiff:Float = Math.abs(coolNote.strumTime - Conductor.songPosition);
-
-											if (noteDiff > Conductor.safeZoneOffset * 0.70 || noteDiff < Conductor.safeZoneOffset * -0.70)
-												coolNote.rating = "shit";
-											else if (noteDiff > Conductor.safeZoneOffset * 0.50 || noteDiff < Conductor.safeZoneOffset * -0.50)
-												coolNote.rating = "bad";
-											else if (noteDiff > Conductor.safeZoneOffset * 0.45 || noteDiff < Conductor.safeZoneOffset * -0.45)
-												coolNote.rating = "good";
-											else if (noteDiff < Conductor.safeZoneOffset * 0.44 && noteDiff > Conductor.safeZoneOffset * -0.44)
-												coolNote.rating = "sick";
-											goodNoteHit(coolNote);
-											trace('force note hit');
-										}
-										else
-											noteCheck(controlArray, daNote);
-									}
-								else
-									noteCheck(controlArray, coolNote);
-							}
-						}
-					}
-					else // regular notes?
-					{	
 						if (loadRep)
 						{
-							if (NearlyEquals(daNote.strumTime,rep.replay.keyPresses[repPresses].time, 30))
-							{
-								var noteDiff:Float = Math.abs(daNote.strumTime - Conductor.songPosition);
-
-								daNote.rating = Ratings.CalculateRating(noteDiff);
-
-								goodNoteHit(daNote);
-								trace('force note hit');
-							}
+							var noteDiff:Float = Math.abs(coolNote.strumTime - Conductor.songPosition);
+							coolNote.rating = Ratings.CalculateRating(noteDiff);
+							if (NearlyEquals(coolNote.strumTime, rep.replay.keyPresses[repPresses].time, 30))
+								goodNoteHit(coolNote);
 							else
-								noteCheck(controlArray, daNote);
+								noteCheck(controlArray, coolNote);
 						}
 						else
-							noteCheck(controlArray, daNote);
-					}
-					/* 
-						if (controlArray[daNote.noteData])
-							goodNoteHit(daNote);
-					 */
-					// trace(daNote.noteData);
-					/* 
-						switch (daNote.noteData)
-						{
-							case 2: // NOTES YOU JUST PRESSED
-								if (upP || rightP || downP || leftP)
-									noteCheck(upP, daNote);
-							case 3:
-								if (upP || rightP || downP || leftP)
-									noteCheck(rightP, daNote);
-							case 1:
-								if (upP || rightP || downP || leftP)
-									noteCheck(downP, daNote);
-							case 0:
-								if (upP || rightP || downP || leftP)
-									noteCheck(leftP, daNote);
-						}
-					 */
-					if (daNote.wasGoodHit)
-					{
-						daNote.kill();
-						notes.remove(daNote, true);
-						daNote.destroy();
+							noteCheck(controlArray, coolNote);
 					}
 				}
 			}
-	
-			if ((up || right || down || left) && generatedMusic || (upHold || downHold || leftHold || rightHold) && loadRep && generatedMusic)
+			else if (FlxG.save.data.ghost)
+			{
+				for (shit in 0...controlArray.length)
+				{
+					if (controlArray[shit])
+						noteMiss(shit, null);
+				}
+			}
+		}
+
+		if ((up || right || down || left) && generatedMusic || (upHold || downHold || leftHold || rightHold) && loadRep && generatedMusic)
 			{
 				notes.forEachAlive(function(daNote:Note)
 				{
@@ -3452,7 +3437,7 @@ if (FlxG.save.data.potatoMode)
 			combo = 0;
 			misses++;
 
-			var noteDiff:Float = Math.abs(daNote.strumTime - Conductor.songPosition);
+			var noteDiff:Float = (daNote != null) ? Math.abs(daNote.strumTime - Conductor.songPosition) : 166;
 			var wife:Float = EtternaFunctions.wife3(noteDiff, FlxG.save.data.etternaMode ? 1 : 1.7);
 
 			if (FlxG.save.data.accuracyMod == 1)
@@ -3461,8 +3446,6 @@ if (FlxG.save.data.potatoMode)
 			songScore -= 10;
 
 			FlxG.sound.play(Paths.soundRandom('missnote', 1, 3), FlxG.random.float(0.1, 0.2));
-			// FlxG.sound.play(Paths.sound('missnote1'), 1, false);
-			// FlxG.log.add('played imss note');
 
 			switch (direction)
 			{
@@ -3850,12 +3833,16 @@ if (FlxG.save.data.potatoMode)
 		switch (curStage)
 		{
 			case 'school':
-				bgGirls.dance();
+				if (bgGirls != null)
+					bgGirls.dance();
 
 			case 'mall':
-				upperBoppers.animation.play('bop', true);
-				bottomBoppers.animation.play('bop', true);
-				santa.animation.play('idle', true);
+				if (upperBoppers != null)
+					upperBoppers.animation.play('bop', true);
+				if (bottomBoppers != null)
+					bottomBoppers.animation.play('bop', true);
+				if (santa != null)
+					santa.animation.play('idle', true);
 
 			case 'limo':
 				grpLimoDancers.forEach(function(dancer:BackgroundDancer)

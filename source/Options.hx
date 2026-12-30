@@ -262,9 +262,9 @@ class FPSCapOption extends Option
 	
 	override function right():Bool {
 		var step:Int = FlxG.keys.pressed.SHIFT ? 50 : 10;
-		if (FlxG.save.data.fpsCap >= 500)
+		if (FlxG.save.data.fpsCap >= 1000)
 			return false;
-		FlxG.save.data.fpsCap = Math.min(500, FlxG.save.data.fpsCap + step);
+		FlxG.save.data.fpsCap = Math.min(1000, FlxG.save.data.fpsCap + step);
 		(cast (Lib.current.getChildAt(0), Main)).setFPSCap(FlxG.save.data.fpsCap);
 
 		OptionsMenu.versionShit.text = "Current FPS Cap: " + FlxG.save.data.fpsCap + " - Description - " + description;
@@ -496,21 +496,101 @@ class PotatoModeOption extends Option
 	{
 		super();
 		description = desc;
+		if (FlxG.save.data.potatoLevel == null)
+			FlxG.save.data.potatoLevel = (FlxG.save.data.potatoMode == true) ? 2 : 0;
 	}
 
 	public override function press():Bool
 	{
-		FlxG.save.data.potatoMode = !FlxG.save.data.potatoMode;
-		FlxG.drawFramerate = FlxG.save.data.fpsCap;
+		FlxG.save.data.potatoLevel = (FlxG.save.data.potatoLevel + 1) % 4;
+		FlxG.save.data.potatoMode = (FlxG.save.data.potatoLevel >= 2);
+		display = updateDisplay();
+		return true;
+	}
+
+	public override function right():Bool
+	{
+		return press();
+	}
+
+	public override function left():Bool
+	{
+		FlxG.save.data.potatoLevel = (FlxG.save.data.potatoLevel + 3) % 4;
+		FlxG.save.data.potatoMode = (FlxG.save.data.potatoLevel >= 2);
 		display = updateDisplay();
 		return true;
 	}
 
 	private override function updateDisplay():String
 	{
-		return "Potato Mode " + (!FlxG.save.data.potatoMode ? "off" : "on");
+		var names:Array<String> = ["OFF", "Minimal (No AA)", "Medium (No BG)", "Ultra (HUD Only)"];
+		var lvl:Int = (FlxG.save.data.potatoLevel != null) ? FlxG.save.data.potatoLevel : 0;
+		return "Potato Mode: " + names[lvl];
 	}
 }
 
+class SnowParticlesOption extends Option
+{
+	public function new(desc:String)
+	{
+		super();
+		description = desc;
+	}
+
+	public override function press():Bool
+	{
+		FlxG.save.data.snowEffect = !FlxG.save.data.snowEffect;
+		display = updateDisplay();
+		return true;
+	}
+
+	private override function updateDisplay():String
+	{
+		return "Menu Snow: " + (FlxG.save.data.snowEffect ? "ON" : "OFF");
+	}
+}
+
+class FullScreenOption extends Option
+{
+	public function new(desc:String)
+	{
+		super();
+		description = desc;
+	}
+
+	public override function press():Bool
+	{
+		FlxG.fullscreen = !FlxG.fullscreen;
+		FlxG.save.data.fullscreen = FlxG.fullscreen;
+		display = updateDisplay();
+		return true;
+	}
+
+	private override function updateDisplay():String
+	{
+		return "Full Screen: " + (FlxG.fullscreen ? "ON" : "OFF");
+	}
+}
+
+class FPSPlusOption extends Option
+{
+	public function new(desc:String)
+	{
+		super();
+		description = desc;
+	}
+
+	public override function press():Bool
+	{
+		FlxG.save.data.fpsPlus = !FlxG.save.data.fpsPlus;
+		display = updateDisplay();
+		return true;
+	}
+
+	private override function updateDisplay():String
+	{
+		return "FPS Plus Boost: " + (FlxG.save.data.fpsPlus ? "ON" : "OFF");
+	}
+}
 
 

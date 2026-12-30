@@ -5,6 +5,7 @@ import flixel.FlxSprite;
 import flixel.animation.FlxBaseAnimation;
 import flixel.graphics.frames.FlxAtlasFrames;
 import haxe.Json;
+import flixel.util.FlxColor;
 #if sys
 import sys.FileSystem;
 import sys.io.File;
@@ -13,8 +14,12 @@ import sys.io.File;
 using StringTools;
 
 class Character extends FlxSprite
-{
-	public var animOffsets:Map<String, Array<Dynamic>>;
+{       
+        // colors (thanks damienoplayzYT)
+	public var healthColor:FlxColor = 0xFFFF0000;
+	public var imageFile:String = '';
+
+        public var animOffsets:Map<String, Array<Dynamic>>;
 	public var debugMode:Bool = false;
 
 	public var isPlayer:Bool = false;
@@ -501,14 +506,15 @@ class Character extends FlxSprite
 
 				playAnim('idle');
 		
-default:
+			default:
 				#if sys
-				var jsonPath:String = 'mods/characters/' + curCharacter + '.json';
-				if (FileSystem.exists(jsonPath))
+				var jsonPath:String = Paths.mods('characters/' + curCharacter + '.json');
+				if (jsonPath != null && FileSystem.exists(jsonPath))
 				{
 					var rawJson:String = File.getContent(jsonPath);
 					var data:Dynamic = Json.parse(rawJson);
 
+					imageFile = data.image;
 					frames = Paths.getSparrowAtlas(data.image);
 
 					var anims:Array<Dynamic> = data.animations;
@@ -542,29 +548,57 @@ default:
 					if (data.antialiasing != null)
 						antialiasing = data.antialiasing;
 
+					if (data.healthbar_colors != null && data.healthbar_colors.length >= 3)
+					{
+						healthColor = FlxColor.fromRGB(data.healthbar_colors[0], data.healthbar_colors[1], data.healthbar_colors[2]);
+					}
+
 					if (animOffsets.exists('idle'))
 						playAnim('idle');
 					else if (animOffsets.exists('danceRight'))
 						playAnim('danceRight');
 				}
 				#end
-                 }
+		}
+
+		// Default Psych Engine healthbar colors for vanilla characters
+		if (imageFile == '')
+		{
+			if (curCharacter.startsWith('bf'))
+				healthColor = FlxColor.fromRGB(49, 176, 209);
+			else if (curCharacter.startsWith('gf'))
+				healthColor = FlxColor.fromRGB(165, 0, 77);
+			else if (curCharacter.startsWith('dad'))
+				healthColor = FlxColor.fromRGB(175, 102, 206);
+			else if (curCharacter.startsWith('spooky'))
+				healthColor = FlxColor.fromRGB(213, 126, 0);
+			else if (curCharacter.startsWith('monster'))
+				healthColor = FlxColor.fromRGB(243, 255, 110);
+			else if (curCharacter.startsWith('pico'))
+				healthColor = FlxColor.fromRGB(183, 216, 85);
+			else if (curCharacter.startsWith('mom'))
+				healthColor = FlxColor.fromRGB(216, 85, 142);
+			else if (curCharacter.startsWith('parents'))
+				healthColor = FlxColor.fromRGB(196, 94, 174);
+			else if (curCharacter.startsWith('senpai'))
+				healthColor = FlxColor.fromRGB(255, 170, 111);
+			else if (curCharacter.startsWith('spirit'))
+				healthColor = FlxColor.fromRGB(255, 60, 110);
+		}
 
 		dance();
 
 		if (isPlayer)
 		{
-			flipX = !flipX;
+			if (imageFile == '')
+				flipX = !flipX;
 
-			// Doesn't flip for BF, since his are already in the right place???
 			if (!curCharacter.startsWith('bf'))
 			{
-				// var animArray
 				var oldRight = animation.getByName('singRIGHT').frames;
 				animation.getByName('singRIGHT').frames = animation.getByName('singLEFT').frames;
 				animation.getByName('singLEFT').frames = oldRight;
 
-				// IF THEY HAVE MISS ANIMATIONS??
 				if (animation.getByName('singRIGHTmiss') != null)
 				{
 					var oldMiss = animation.getByName('singRIGHTmiss').frames;
@@ -573,8 +607,7 @@ default:
 				}
 			}
 		}
-	}
-
+}
 	override function update(elapsed:Float)
 	{
 		if (!curCharacter.startsWith('bf'))

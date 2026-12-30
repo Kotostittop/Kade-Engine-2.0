@@ -4,6 +4,10 @@ import Section.SwagSection;
 import haxe.Json;
 import haxe.format.JsonParser;
 import lime.utils.Assets;
+#if sys
+import sys.FileSystem;
+import sys.io.File;
+#end
 
 using StringTools;
 
@@ -40,29 +44,26 @@ class Song
 
 	public static function loadFromJson(jsonInput:String, ?folder:String):SwagSong
 	{
-		var rawJson = Assets.getText(Paths.json(folder.toLowerCase() + '/' + jsonInput.toLowerCase())).trim();
+		var rawJson:String = "";
+		var formattedFolder:String = folder != null ? folder.toLowerCase() : "";
+		var formattedSong:String = jsonInput.toLowerCase();
+
+		#if sys
+		var modJsonPath:String = Paths.mods('data/' + formattedFolder + '/' + formattedSong + '.json');
+		if (modJsonPath != null && FileSystem.exists(modJsonPath))
+		{
+			rawJson = File.getContent(modJsonPath).trim();
+		}
+		else
+		#end
+		{
+			rawJson = Assets.getText(Paths.json(formattedFolder + '/' + formattedSong)).trim();
+		}
 
 		while (!rawJson.endsWith("}"))
 		{
 			rawJson = rawJson.substr(0, rawJson.length - 1);
-			// LOL GOING THROUGH THE BULLSHIT TO CLEAN IDK WHATS STRANGE
 		}
-
-		// FIX THE CASTING ON WINDOWS/NATIVE
-		// Windows???
-		// trace(songData);
-
-		// trace('LOADED FROM JSON: ' + songData.notes);
-		/* 
-			for (i in 0...songData.notes.length)
-			{
-				trace('LOADED FROM JSON: ' + songData.notes[i].sectionNotes);
-				// songData.notes[i].sectionNotes = songData.notes[i].sectionNotes
-			}
-
-				daNotes = songData.notes;
-				daSong = songData.song;
-				daBpm = songData.bpm; */
 
 		return parseJSONshit(rawJson);
 	}

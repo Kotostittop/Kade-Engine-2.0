@@ -16,6 +16,7 @@ import lime.utils.Assets;
 
 class OptionsMenu extends MusicBeatState
 {
+	public static var isFromPause:Bool = false;
 	var selector:FlxText;
 	var curSelected:Int = 0;
 
@@ -24,33 +25,32 @@ class OptionsMenu extends MusicBeatState
 			new DFJKOption(controls),
 			new Judgement("Customize your Hit Timings (LEFT or RIGHT)"),
 			#if desktop
-			new FPSCapOption("Cap your FPS (Left for -10, Right for +10. SHIFT to go faster)"),
+			new FPSCapOption("Cap your FPS (Left for -10, Right for +10. Hold SHIFT to go faster)"),
 			#end
-			new ScrollSpeedOption("Change your scroll speed (Left for -0.1, right for +0.1. If its at 1, it will be chart dependent)"),
-			new AccuracyDOption("Change how accuracy is calculated. (Accurate = Simple, Complex = Milisecond Based)"),
-			// new OffsetMenu("Get a note offset based off of your inputs!"),
-			new CustomizeGameplay("Drag'n'Drop Gameplay Modules around to your preference")
+			new ScrollSpeedOption("Change your scroll speed (1 = chart default, Left/Right to tweak)"),
+			new AccuracyDOption("Change how accuracy is calculated (Accurate = Simple, Complex = Milisecond Based)"),
+			new CustomizeGameplay("Drag'n'Drop Gameplay HUD around however you want"),
+                        new FullScreenOption("Stretch the game to your whole monitor (Maybe someone needs this. or F11)")
 		]),
 		new OptionCatagory("Appearence", [
-			new SongPositionOption("Show the songs current position (as a bar)"),
-			new DownscrollOption("Change the layout of the strumline."),
+			new SongPositionOption("Show the song's current position bar"),
+			new DownscrollOption("Flip the strumline upside down (Downscroll)"),
 			#if desktop
-			new RainbowFPSOption("Make the FPS Counter Rainbow (Only works with the FPS Counter toggeled on)"),
+			new RainbowFPSOption("Make the FPS Counter Rainbow (My Little Pony Core :)"),
 			#end
-			new AccuracyOption("Display accuracy information."),
-			new NPSDisplayOption("Shows your current Notes Per Second.")
+			new AccuracyOption("Show your accuracy and misses on the HUD"),
+			new NPSDisplayOption("Show your current & max Notes Per Second")
 		]),
-		
 		new OptionCatagory("Misc", [
 			#if desktop
-			new FPSOption("Toggle the FPS Counter"),
-			new ReplayOption("View replays"),
+			new FPSOption("Toggle the FPS & RAM Counter"),
+			new ReplayOption("Watch your saved replays"),
 			#end
-			new WatermarkOption("Turn off all watermarks from the engine."),
-                        new PotatoModeOption("Disables heavy backgrounds, antialiasing and effects for weak PCs.")
-			
+			new WatermarkOption("Classic Kade Engine watermarks (nostalgic)"),
+			new PotatoModeOption("Kills heavy backgrounds & effects if your PC is an actual potato"),
+			new SnowParticlesOption("Festive snow particles in menus (MERRY CHRISTMAS GUYS!!!)"),
+                        new FPSPlusOption("Optimizes memory & rendering for higher real FPS (FPS Plus but its Kade Engine)")
 		])
-		
 	];
 
 	private var currentDescription:String = "";
@@ -61,8 +61,12 @@ class OptionsMenu extends MusicBeatState
 
 	override function create()
 	{
-		var menuBG:FlxSprite = new FlxSprite().loadGraphic(Paths.image("menuDesat"));
+		if (FlxG.save.data.fpsCap == null || FlxG.save.data.fpsCap < 60) // n-not delete b-baka
+			FlxG.save.data.fpsCap = 120;
 
+		(cast (Lib.current.getChildAt(0), Main)).setFPSCap(FlxG.save.data.fpsCap);
+
+		var menuBG:FlxSprite = new FlxSprite().loadGraphic(Paths.image("menuDesat"));
 		menuBG.color = 0xFFea71fd;
 		menuBG.setGraphicSize(Std.int(menuBG.width * 1.1));
 		menuBG.updateHitbox();
@@ -79,138 +83,140 @@ class OptionsMenu extends MusicBeatState
 			controlLabel.isMenuItem = true;
 			controlLabel.targetY = i;
 			grpControls.add(controlLabel);
-			// DONT PUT X IN THE FIRST PARAMETER OF new ALPHABET() !!
 		}
 
 		currentDescription = "none";
 
-		versionShit = new FlxText(5, FlxG.height - 18, 0, "Offset (Left, Right): " + FlxG.save.data.offset + " - Description - " + currentDescription, 12);
+		versionShit = new FlxText(5, FlxG.height - 18, 0, "Offset (why? idk just left right): " + FlxG.save.data.offset + " - Description - " + currentDescription, 12);
 		versionShit.scrollFactor.set();
 		versionShit.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		add(versionShit);
+
+		add(new SnowEffect());
 
 		super.create();
 	}
 
 	var isCat:Bool = false;
-	
-	public static function truncateFloat( number : Float, precision : Int): Float {
+
+	public static function truncateFloat(number:Float, precision:Int):Float
+	{
 		var num = number;
 		num = num * Math.pow(10, precision);
-		num = Math.round( num ) / Math.pow(10, precision);
+		num = Math.round(num) / Math.pow(10, precision);
 		return num;
-		}
+	}
 
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
 
-			if (controls.BACK && !isCat)
-				FlxG.switchState(new MainMenuState());
-			else if (controls.BACK)
+		if (controls.BACK && !isCat)
+		{
+			FlxG.switchState(new MainMenuState());
+		}
+		else if (controls.BACK && isCat)
+		{
+			isCat = false;
+			grpControls.clear();
+			for (i in 0...options.length)
 			{
-				isCat = false;
-				grpControls.clear();
-				for (i in 0...options.length)
-					{
-						var controlLabel:Alphabet = new Alphabet(0, (70 * i) + 30, options[i].getName(), true, false);
-						controlLabel.isMenuItem = true;
-						controlLabel.targetY = i;
-						grpControls.add(controlLabel);
-						// DONT PUT X IN THE FIRST PARAMETER OF new ALPHABET() !!
-					}
-				curSelected = 0;
+				var controlLabel:Alphabet = new Alphabet(0, (70 * i) + 30, options[i].getName(), true, false);
+				controlLabel.isMenuItem = true;
+				controlLabel.targetY = i;
+				grpControls.add(controlLabel);
 			}
-			if (controls.UP_P)
-				changeSelection(-1);
-			if (controls.DOWN_P)
-				changeSelection(1);
-			
-			if (isCat)
+			curSelected = 0;
+		}
+
+		if (controls.UP_P)
+			changeSelection(-1);
+		if (controls.DOWN_P)
+			changeSelection(1);
+
+		if (isCat)
+		{
+			if (currentSelectedCat.getOptions()[curSelected].getAccept())
 			{
-				if (currentSelectedCat.getOptions()[curSelected].getAccept())
+				if (FlxG.keys.pressed.SHIFT)
 				{
-					if (FlxG.keys.pressed.SHIFT)
-						{
-							if (FlxG.keys.pressed.RIGHT)
-								currentSelectedCat.getOptions()[curSelected].right();
-							if (FlxG.keys.pressed.LEFT)
-								currentSelectedCat.getOptions()[curSelected].left();
-						}
-					else
-					{
-						if (FlxG.keys.justPressed.RIGHT)
-							currentSelectedCat.getOptions()[curSelected].right();
-						if (FlxG.keys.justPressed.LEFT)
-							currentSelectedCat.getOptions()[curSelected].left();
-					}
+					if (FlxG.keys.pressed.RIGHT)
+						currentSelectedCat.getOptions()[curSelected].right();
+					if (FlxG.keys.pressed.LEFT)
+						currentSelectedCat.getOptions()[curSelected].left();
 				}
 				else
 				{
-
-					if (FlxG.keys.pressed.SHIFT)
-					{
-						if (FlxG.keys.justPressed.RIGHT)
-							FlxG.save.data.offset += 0.1;
-						else if (FlxG.keys.justPressed.LEFT)
-							FlxG.save.data.offset -= 0.1;
-					}
-					else if (FlxG.keys.pressed.RIGHT)
-						FlxG.save.data.offset += 0.1;
-					else if (FlxG.keys.pressed.LEFT)
-						FlxG.save.data.offset -= 0.1;
-					
-					versionShit.text = "Offset (Left, Right, Shift for slow): " + truncateFloat(FlxG.save.data.offset,2) + " - Description - " + currentDescription;
+					if (FlxG.keys.justPressed.RIGHT)
+						currentSelectedCat.getOptions()[curSelected].right();
+					if (FlxG.keys.justPressed.LEFT)
+						currentSelectedCat.getOptions()[curSelected].left();
 				}
 			}
 			else
 			{
 				if (FlxG.keys.pressed.SHIFT)
-					{
-						if (FlxG.keys.justPressed.RIGHT)
-							FlxG.save.data.offset += 0.1;
-						else if (FlxG.keys.justPressed.LEFT)
-							FlxG.save.data.offset -= 0.1;
-					}
-					else if (FlxG.keys.pressed.RIGHT)
+				{
+					if (FlxG.keys.justPressed.RIGHT)
 						FlxG.save.data.offset += 0.1;
-					else if (FlxG.keys.pressed.LEFT)
+					else if (FlxG.keys.justPressed.LEFT)
 						FlxG.save.data.offset -= 0.1;
-				
-				versionShit.text = "Offset (Left, Right, Shift for slow): " + truncateFloat(FlxG.save.data.offset,2) + " - Description - " + currentDescription;
+				}
+				else if (FlxG.keys.pressed.RIGHT)
+					FlxG.save.data.offset += 0.1;
+				else if (FlxG.keys.pressed.LEFT)
+					FlxG.save.data.offset -= 0.1;
+
+				versionShit.text = "Offset (why? idk just left right shift to slower): " + truncateFloat(FlxG.save.data.offset, 2) + " - Description - " + currentDescription;
 			}
-		
-
-			if (controls.RESET)
-					FlxG.save.data.offset = 0;
-
-			if (controls.ACCEPT)
+		}
+		else
+		{
+			if (FlxG.keys.pressed.SHIFT)
 			{
-				if (isCat)
+				if (FlxG.keys.justPressed.RIGHT)
+					FlxG.save.data.offset += 0.1;
+				else if (FlxG.keys.justPressed.LEFT)
+					FlxG.save.data.offset -= 0.1;
+			}
+			else if (FlxG.keys.pressed.RIGHT)
+				FlxG.save.data.offset += 0.1;
+			else if (FlxG.keys.pressed.LEFT)
+				FlxG.save.data.offset -= 0.1;
+
+			versionShit.text = "Offset (why? idk just left right shift to slower): " + truncateFloat(FlxG.save.data.offset, 2) + " - Description - " + currentDescription;
+		}
+
+		if (controls.RESET)
+			FlxG.save.data.offset = 0;
+
+		if (controls.ACCEPT)
+		{
+			if (isCat)
+			{
+				if (currentSelectedCat.getOptions()[curSelected].press())
 				{
-					if (currentSelectedCat.getOptions()[curSelected].press()) {
-						grpControls.remove(grpControls.members[curSelected]);
-						var ctrl:Alphabet = new Alphabet(0, (70 * curSelected) + 30, currentSelectedCat.getOptions()[curSelected].getDisplay(), true, false);
-						ctrl.isMenuItem = true;
-						grpControls.add(ctrl);
-					}
-				}
-				else
-				{
-					currentSelectedCat = options[curSelected];
-					isCat = true;
-					grpControls.clear();
-					for (i in 0...currentSelectedCat.getOptions().length)
-						{
-							var controlLabel:Alphabet = new Alphabet(0, (70 * i) + 30, currentSelectedCat.getOptions()[i].getDisplay(), true, false);
-							controlLabel.isMenuItem = true;
-							controlLabel.targetY = i;
-							grpControls.add(controlLabel);
-							// DONT PUT X IN THE FIRST PARAMETER OF new ALPHABET() !!
-						}
-					curSelected = 0;
+					grpControls.remove(grpControls.members[curSelected]);
+					var ctrl:Alphabet = new Alphabet(0, (70 * curSelected) + 30, currentSelectedCat.getOptions()[curSelected].getDisplay(), true, false);
+					ctrl.isMenuItem = true;
+					grpControls.add(ctrl);
 				}
 			}
+			else
+			{
+				currentSelectedCat = options[curSelected];
+				isCat = true;
+				grpControls.clear();
+				for (i in 0...currentSelectedCat.getOptions().length)
+				{
+					var controlLabel:Alphabet = new Alphabet(0, (70 * i) + 30, currentSelectedCat.getOptions()[i].getDisplay(), true, false);
+					controlLabel.isMenuItem = true;
+					controlLabel.targetY = i;
+					grpControls.add(controlLabel);
+				}
+				curSelected = 0;
+			}
+		}
 		FlxG.save.flush();
 	}
 
@@ -218,10 +224,6 @@ class OptionsMenu extends MusicBeatState
 
 	function changeSelection(change:Int = 0)
 	{
-		#if !switch
-		// NGio.logEvent("Fresh");
-		#end
-		
 		FlxG.sound.play(Paths.sound("scrollMenu"), 0.4);
 
 		curSelected += change;
@@ -235,9 +237,7 @@ class OptionsMenu extends MusicBeatState
 			currentDescription = currentSelectedCat.getOptions()[curSelected].getDescription();
 		else
 			currentDescription = "Please select a catagory";
-		versionShit.text = "Offset (Left, Right, Shift for slow): " + truncateFloat(FlxG.save.data.offset,2) + " - Description - " + currentDescription;
-
-		// selector.y = (70 * curSelected) + 30;
+		versionShit.text = "Offset (why? idk just left right shift to slower): " + truncateFloat(FlxG.save.data.offset, 2) + " - Description - " + currentDescription;
 
 		var bullShit:Int = 0;
 
@@ -247,12 +247,10 @@ class OptionsMenu extends MusicBeatState
 			bullShit++;
 
 			item.alpha = 0.6;
-			// item.setGraphicSize(Std.int(item.width * 0.8));
 
 			if (item.targetY == 0)
 			{
 				item.alpha = 1;
-				// item.setGraphicSize(Std.int(item.width));
 			}
 		}
 	}
